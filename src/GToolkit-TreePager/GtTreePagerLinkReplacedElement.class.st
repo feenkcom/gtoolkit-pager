@@ -27,9 +27,9 @@ GtTreePagerLinkReplacedElement >> initialize [
 	self
 		addAptitude: (BrLazyStyleCommonAptitude new
 				default: [ :aStyle | 
-					aStyle background: self theme default backdropEmphasisBackground ];
+					aStyle background: self theme button fadedBackgroundColor "backdropEmphasisBackground" ];
 				hovered: [ :aStyle | 
-					aStyle background: self theme button focusedFadedBackgroundColor ]).
+					aStyle background: self theme button hoveredFadedBackgroundColor  "focusedFadedBackgroundColor" ]).
 
 	self
 		addAptitude: (BrGlamorousWithExplicitContextMenuAptitude

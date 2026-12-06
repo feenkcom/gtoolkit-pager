@@ -50,17 +50,20 @@ GtTreePagerLinkFollowingOutputElement >> initializeElementStyling [
 	anAptitude := BrLazyStyleCommonAptitude new
 			when: BlElementState selected not & BlElementState hovered not
 				style: [ :aStyle | 
-					aStyle background: self theme default backdropEmphasisBackground.
-					aStyle
-						border: (BlBorder paint: self theme default backdropEmphasisBackground width: 1) ];
+					aStyle background: self theme button fadedBackgroundColor.
+					aStyle border: (BlBorder paint: self theme button fadedBackgroundColor width: 1) ];
 			when: BlElementState selected & BlElementState hovered not
 				style: [ :aStyle | 
-					aStyle background: self theme default backdropEmphasisBackground.
-					aStyle border: self theme button focusedFadedBackgroundColor ];
-			when: BlElementState hovered
+					aStyle background: self theme button fadedBackgroundColor.
+					aStyle border: (BlBorder paint: self theme button focusedFadedBackgroundColor width: 1)];
+			when: BlElementState selected & BlElementState hovered
 				style: [ :aStyle | 
-					aStyle background: self theme button focusedFadedBackgroundColor.
-					aStyle border: self theme button focusedFadedBackgroundColor ].
+					aStyle background: self theme button hoveredFadedBackgroundColor.
+					aStyle border: (BlBorder paint: self theme button focusedFadedBackgroundColor width: 1)];
+			when: BlElementState selected not & BlElementState hovered
+				style: [ :aStyle | 
+					aStyle background: self theme button hoveredFadedBackgroundColor.
+					aStyle border: (BlBorder paint: self theme button fadedBackgroundColor width: 1)].
 
 	self addAptitude: anAptitude
 ]

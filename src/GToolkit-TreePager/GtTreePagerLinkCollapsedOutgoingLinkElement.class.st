@@ -26,7 +26,7 @@ GtTreePagerLinkCollapsedOutgoingLinkElement >> initialize [
 			c linear horizontal alignRight.
 			c linear vertical alignCenter ];
 		geometry: BlRectangleGeometry new;
-		background: self theme default backdropEmphasisBackground.
+		background: self theme button fadedBackgroundColor.
 
 	self initializeOutgoingLinkElements
 ]

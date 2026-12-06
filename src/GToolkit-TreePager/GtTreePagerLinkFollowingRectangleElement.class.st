@@ -21,8 +21,8 @@ GtTreePagerLinkFollowingRectangleElement >> initialize [
 			c linear vertical alignCenter ];
 		when: BlClickEvent do: [ :anEvent | self onClickEvent: anEvent ];
 		addAptitude: (BrLazyStyleCommonAptitude new
-				default: [ :aStyle | aStyle background: self theme default backdropEmphasisBackground ];
-				hovered: [ :aStyle | aStyle background: self theme button focusedFadedBackgroundColor ]);
+				default: [ :aStyle | aStyle background: self theme button fadedBackgroundColor ];
+				hovered: [ :aStyle | aStyle background: self theme button hoveredFadedBackgroundColor ]);
 		addAptitude: (BrGlamorousWithExplicitContextMenuAptitude new
 				handleSubmenu: [ self newContextMenu ]);
 		addAptitude: (GtTreePagerGeometryCountdownAptitude new
