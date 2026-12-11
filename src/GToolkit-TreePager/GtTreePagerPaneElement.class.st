@@ -196,6 +196,12 @@ GtTreePagerPaneElement >> maximize [
 	maximizerAptitude dispatchEvent: BrWithMaximizerAptitudeMaximizeWish new
 ]
 
+{ #category : #actions }
+GtTreePagerPaneElement >> minimize [
+	maximizerAptitude isMaximized
+		ifTrue: [ contentElement fireEvent: BrMaximizerHostMinimizeWish new ]
+]
+
 { #category : #accessing }
 GtTreePagerPaneElement >> navigationContext [
 	<return: #GtTreePagerPaneNavigationContext>

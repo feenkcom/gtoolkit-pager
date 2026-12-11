@@ -102,3 +102,16 @@ TGtTreePagerModelEnumerable >> enumerablePaneModels [
 	<return: #Collection of: #GtTreePagerPaneModel>
 	^ self explicitRequirement
 ]
+
+{ #category : #'api - enumeration' }
+TGtTreePagerModelEnumerable >> withAllPreviousLinks [
+	"Answer the receiver followed by its previous links, up to the root."
+
+	^ Array
+		streamContents: [ :aStream | 
+			| aModel |
+			aModel := self.
+			[ aModel isNotNil ]
+				whileTrue: [ aStream nextPut: aModel.
+					aModel := aModel previousLink ] ]
+]

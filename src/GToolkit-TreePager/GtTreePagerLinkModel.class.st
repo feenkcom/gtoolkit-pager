@@ -672,14 +672,6 @@ GtTreePagerLinkModel >> title [
 ]
 
 { #category : #'api - previous links' }
-GtTreePagerLinkModel >> withAllPreviousLinks [
-	^ Array
-		streamContents: [ :aStream | 
-			aStream nextPut: self.
-			self allPreviousLinksDo: [ :eachLink | aStream nextPut: eachLink ] ]
-]
-
-{ #category : #'api - previous links' }
 GtTreePagerLinkModel >> withAllPreviousPanes [
 	^ Array
 		streamContents: [ :aStream | 
