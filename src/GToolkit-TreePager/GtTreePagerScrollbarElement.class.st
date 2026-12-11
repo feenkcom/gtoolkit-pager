@@ -119,8 +119,7 @@ GtTreePagerScrollbarElement >> newConfigurationElement [
 		id: #'tree-pager--configuration-menu-button';
 		fitContent;
 		aptitude: BrGlamorousButtonWithIconAptitude - BrGlamorousButtonExteriorAptitude;
-		icon: (BrGlamorousVectorIcons hamburger asElement
-				background: self theme button fadedBackgroundColor);
+		icon: (BrGlamorousVectorIcons settings asElement);
 		label: 'Pager configuration';
 		constraintsDo: [ :c | 
 			c margin: (BlInsets right: 10).
@@ -133,8 +132,7 @@ GtTreePagerScrollbarElement >> newConfigurationElement [
 							fitContent;
 							aptitude: BrGlamorousButtonWithIconAptitude - BrGlamorousButtonWithLabelTooltipAptitude2
 									- BrGlamorousButtonExteriorAptitude;
-							icon: (BrGlamorousVectorIcons hamburger asElement
-									background: self theme button fadedBackgroundColor);
+							icon: (BrGlamorousVectorIcons settings asElement);
 							label: 'Pager configuration';
 							yourself ]
 					submenu: [ self newConfigurationMenu ]);
