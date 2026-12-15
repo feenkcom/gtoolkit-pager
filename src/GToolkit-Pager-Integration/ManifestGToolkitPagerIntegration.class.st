@@ -10,7 +10,7 @@ Class {
 { #category : #dependencies }
 ManifestGToolkitPagerIntegration class >> mustOnlyDependOn [
 	^ {
-		'Bloc-Scripter'.
+		'Bloc'.
 		'GToolkit-CommonPager'.
 		'GToolkit-Inspector'.
 		'Kernel'.
