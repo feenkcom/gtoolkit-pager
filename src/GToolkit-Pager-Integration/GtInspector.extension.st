@@ -15,22 +15,19 @@ GtInspector class >> createOn: anObject [
 
 { #category : #'*GToolkit-Pager-Integration' }
 GtInspector class >> openOn: anObject [
-	^ BlSpace new
-		inPager: [ GtInspectorTool forObject: self new ];
-		show
+	^ BlSpace openTool: [ GtInspectorTool forObject: anObject ] from: nil
 ]
 
 { #category : #'*GToolkit-Pager-Integration' }
 GtInspector class >> openOn: anObject from: aSourceElement [
-	^ BlSpace new
-		inPager: [ GtInspectorTool forObject: self new ];
-		showFrom: aSourceElement
+	^ BlSpace
+		openTool: [ GtInspectorTool forObject: anObject ]
+		from: aSourceElement
 ]
 
 { #category : #'*GToolkit-Pager-Integration' }
 GtInspector class >> openOn: anObject title: aTitle [
 	^ BlSpace new
-		inPager: [ GtInspectorTool forObject: self new ];
-		title: aTitle;
-		show
+		openTool: [ GtInspectorTool forObject: anObject ] from: nil;
+		title: aTitle
 ]

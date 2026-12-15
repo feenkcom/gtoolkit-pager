@@ -33,6 +33,46 @@ BlSpace >> objectInPager: anObject [
 ]
 
 { #category : #'*GToolkit-Pager' }
+BlSpace class >> openTool: aPhlowToolBlock from: anElement [
+	"A Phlow tool is either:
+	- displayed as a new GtWorld tab, or
+	- opened in a new window."
+
+	<return: #BlSpace or: nil>
+	^ self new openTool: aPhlowToolBlock from: anElement
+]
+
+{ #category : #'*GToolkit-Pager' }
+BlSpace >> openTool: aPhlowToolBlock from: anElement [
+	"A Phlow tool is either:
+	- displayed as a new GtWorld tab, or
+	- opened in a new window."
+
+	<return: #BlSpace or: nil>
+	| aPhlowTool |
+	self
+		assert: [ aPhlowToolBlock isNotNil ]
+		description: [ 'Phlow tool block must be non-nil' ].
+	aPhlowTool := aPhlowToolBlock value.
+	self
+		assert: [ aPhlowTool isNotNil ]
+		description: [ 'Phlow tool must be non-nil: {1}' format: {aPhlowToolBlock} ].
+
+	anElement
+		ifNil: [ ^ self
+				inPager: aPhlowTool;
+				withTitleAndIconOfTool: aPhlowTool;
+				withCommonSettings;
+				show ].
+
+	^ self
+		inPager: aPhlowTool;
+		withCommonSettings;
+		withTitleAndIconOfTool: aPhlowTool;
+		showFrom: anElement
+]
+
+{ #category : #'*GToolkit-Pager' }
 BlSpace class >> showTool: aPhlowToolBlock from: anElement [
 	"A Phlow tool is either:
 	- displayed as a new GtWorld tab, or
