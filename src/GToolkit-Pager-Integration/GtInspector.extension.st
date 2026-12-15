@@ -21,6 +21,13 @@ GtInspector class >> openOn: anObject [
 ]
 
 { #category : #'*GToolkit-Pager-Integration' }
+GtInspector class >> openOn: anObject from: aSourceElement [
+	^ BlSpace new
+		inPager: [ GtInspectorTool forObject: self new ];
+		showFrom: aSourceElement
+]
+
+{ #category : #'*GToolkit-Pager-Integration' }
 GtInspector class >> openOn: anObject title: aTitle [
 	^ BlSpace new
 		inPager: [ GtInspectorTool forObject: self new ];
