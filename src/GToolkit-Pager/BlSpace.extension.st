@@ -52,7 +52,7 @@ BlSpace class >> showTool: aPhlowToolBlock from: anElement [
 	aSpace := self new
 		inPager: aPhlowTool;
 		withTitleAndIconOfTool: aPhlowTool;
-		withSceneDriller;
+		withCommonSettings;
 		yourself.
 
 	anElement ifNil: [ ^ aSpace show ].
