@@ -14,6 +14,26 @@ GtPagerStep >> assertPageCountIs: aNumber [
 ]
 
 { #category : #'steps - interactions' }
+GtPagerStep >> clickOnInspectorInspectButtonAtPage: anIndex [
+	^ self inspectorStep
+		label: ('Inspector at page no. {1}' format: { anIndex });
+		referenceSender;
+		clickOnInspectButton;
+		onThisOrBreadthFirstChildOfKind: GtPager;
+		// (GtPagerPageElementId indexed: anIndex)
+]
+
+{ #category : #'steps - interactions' }
+GtPagerStep >> dragInspectorPlaygroundAtPage: anIndex verticallyBy: aNumber [
+	^ self inspectorStep
+		label: ('Inspector at page no. {1}' format: { anIndex });
+		referenceSender;
+		dragPlaygroundVerticallyBy: aNumber;
+		onThisOrBreadthFirstChildOfKind: GtPager;
+		// (GtPagerPageElementId indexed: anIndex)
+]
+
+{ #category : #'steps - interactions' }
 GtPagerStep >> setPageAt: aPageIndex widthInSpaceRatio: aRatioNumber [
 	"Set pager page width to `aSpace width * aRatioNumber`.
 	aRatioNumber is a number between 0.0 and 1.0"
