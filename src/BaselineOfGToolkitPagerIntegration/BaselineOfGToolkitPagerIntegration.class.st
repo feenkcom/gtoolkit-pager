@@ -10,13 +10,13 @@ BaselineOfGToolkitPagerIntegration >> baseline: spec [
 	spec for: #'common' do: [
 		spec
 			baseline: 'GToolkitPager' with: [
-				spec repository: 'github://feenkcom/gtoolkit-pager:v0.9.283/src' ].
+				spec repository: 'github://feenkcom/gtoolkit-pager:v0.9.284/src' ].
 		spec
 			baseline: 'GToolkitInspectorCore' with: [
-				spec repository: 'github://feenkcom/gtoolkit-inspector:v0.9.429/src' ].
+				spec repository: 'github://feenkcom/gtoolkit-inspector:v0.9.430/src' ].
 		spec
 			baseline: 'GToolkitInspector' with: [
-				spec repository: 'github://feenkcom/gtoolkit-inspector:v0.9.429/src' ].
+				spec repository: 'github://feenkcom/gtoolkit-inspector:v0.9.430/src' ].
 
 		spec package: 'GToolkit-Pager-Integration' with: [
 			spec requires: #(#GToolkitPager #GToolkitInspectorCore) ].
