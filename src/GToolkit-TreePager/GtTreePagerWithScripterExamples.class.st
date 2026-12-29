@@ -68,6 +68,133 @@ GtTreePagerWithScripterExamples >> closePageWithPendingFuture [
 	^ scripter
 ]
 
+{ #category : #examples }
+GtTreePagerWithScripterExamples >> pagerWithFivePanesInThreeColumns_closeCWithScroll [
+	<gtExample>
+	| aPager aScripter aPaneA aPaneB aPaneC aPaneD aPaneE aPaneBElement aPanesElement originalTime startX intermediateX |
+	aPager := GtTreePagerExamples new pagerWithFivePanesInThreeColumns.
+	aPaneA := aPager paneModels first.
+	aPaneB := aPaneA followingPanes first.
+	aPaneC := aPaneB followingPanes first.
+	aPaneD := aPaneC followingPanes first.
+	aPaneE := aPaneD followingPanes first.
+	aScripter := BlScripter new
+			model: aPager;
+			element: aPager asElement.
+	aScripter treePager
+		previewScrollToPane: aPaneC;
+		assertVisiblePaneModels: {aPaneC.
+				aPaneD.
+				aPaneE};
+		paneElementForPaneModel: aPaneB do: [ :each | aPaneBElement := each ];
+		play.
+
+	aPanesElement := aPaneBElement parent.
+	startX := aPaneBElement position x.
+	originalTime := aScripter time.
+	[ aScripter space time: BlTime simulated.
+	BlCompositionPainter repaintSpace: aScripter space.
+	aScripter space clearDirtyAreas.
+	aPaneC aboutToRemoveFromPreviousPane.
+	aScripter
+		pulse;
+		pulse.
+	self assert: (aPanesElement query // GtTreePagerClosingPaneElement) all isEmpty.
+	self assert: aPanesElement layout activeScrollCorrection hasAppliedFrame.
+	self assert: (aPaneBElement position x closeTo: startX precision: 0.01).
+
+	aScripter time wait: 80 milliSeconds.
+	aScripter pulse.
+	intermediateX := aPaneBElement position x.
+	self assert: intermediateX > startX.
+	self assert: (aPanesElement query // GtTreePagerClosingPaneElement) all isEmpty.
+
+	aScripter time wait: 1 second.
+	aScripter pulse.
+	self assert: aPaneBElement position x > intermediateX.
+	self assert: aPanesElement layout activeScrollCorrection isNil ]
+		ensure: [ aPanesElement layout stopAnimation.
+			aScripter space time: originalTime ].
+
+	aScripter treePager
+		assertNumberOfPaneElements: 2;
+		assertVisiblePaneModels: {aPaneA.
+				aPaneB};
+		assertPaneModel: aPaneA position: GtTreePagerConstants cellSpacing;
+		play.
+	^ aScripter
+]
+
+{ #category : #examples }
+GtTreePagerWithScripterExamples >> pagerWithFivePanesInThreeColumns_spawnFromC [
+	<gtExample>
+	| aPager aScripter aPaneB aPaneC aPaneD aPaneE aPaneF aPaneCElement aPaneFElement aPanesElement originalTime startX firstFrameX intermediateX finalX |
+	aPager := GtTreePagerExamples new pagerWithFivePanesInThreeColumns.
+	aPaneB := aPager
+			detectPaneModel: [ :each | each title = (self paneTitleFor: $B) ].
+	aPaneC := aPaneB followingPanes first.
+	aPaneD := aPaneC followingPanes first.
+	aPaneE := aPaneD followingPanes first.
+	aScripter := BlScripter new
+			model: aPager;
+			element: aPager asElement.
+	aScripter treePager
+		assertNumberOfPaneElements: 5;
+		previewScrollToPane: aPaneC;
+		assertVisiblePaneModels: {aPaneC.
+				aPaneD.
+				aPaneE};
+		paneElementForPaneModel: aPaneC
+			do: [ :anElement | aPaneCElement := anElement ];
+		play.
+
+	aPanesElement := aPaneCElement parent.
+	startX := aPaneCElement position x.
+	originalTime := aScripter time.
+	[ aScripter space time: BlTime simulated.
+	aScripter do
+		label: 'Spawn F from pane C';
+		block: [ aPaneCElement phlow spawnObject: $F ];
+		playNoPulse.
+	aScripter pulse.
+	aPaneF := aPaneC followingPanes first.
+	aPaneFElement := ((aPanesElement query // GtTreePagerPaneElement)
+			@ [ :each | each paneModel == aPaneF ]) anyOne.
+	self assert: aPaneFElement spawnRevealClip isNil.
+	firstFrameX := aPaneCElement position x.
+	self assert: (firstFrameX closeTo: startX precision: 0.01).
+	aScripter pulse.
+	self assert: aPanesElement layout activeScrollCorrection isStarted.
+
+	aScripter time wait: 80 milliSeconds.
+	aScripter pulse.
+	intermediateX := aPaneCElement position x.
+	self assert: intermediateX > startX.
+	self assert: aPaneFElement spawnRevealClip isNil.
+
+	aScripter time wait: 1 second.
+	aScripter pulse.
+	finalX := aPaneCElement position x.
+	self assert: intermediateX < finalX.
+	self assert: aPaneFElement spawnRevealClip isNil ]
+		ensure: [ aPanesElement layout stopAnimation.
+			aScripter space time: originalTime ].
+
+	aScripter treePager
+		assertNumberOfPaneElements: 4;
+		assertVisiblePaneModels: {aPaneB.
+				aPaneC.
+				aPaneF};
+		play.
+	aScripter userData
+		at: #paneCHorizontalPositions
+		put: {startX.
+				firstFrameX.
+				intermediateX.
+				finalX}.
+	^ aScripter
+]
+
 { #category : #'examples - pager' }
 GtTreePagerWithScripterExamples >> pagerWithFourPanesInFourColumns [
 	<gtExample>
@@ -529,7 +656,7 @@ GtTreePagerWithScripterExamples >> pagerWithOnePane_fireObjectToSelectEvent [
 		assertNumberOfSpawnedTriangleLinkElements: 1;
 		assertNumberOfSpawnedNormalTriangleLinkElements: 1;
 		assertNumberOfSpawnedSmallTriangleLinkElements: 0;
-		assertPreviewScrollbarThumbAlignment: 0.00 weight: 2.0;
+		assertPreviewScrollbarThumbAlignment: 0.00 weight: 1.0;
 		assertPhlowCompositeSelectedTabName: 'Overview'
 			atColumn: 2
 			row: 1;
@@ -568,6 +695,88 @@ GtTreePagerWithScripterExamples >> pagerWithOnePane_fireObjectToSpawnEvent [
 			row: 1;
 		play.
 
+	^ aScripter
+]
+
+{ #category : #examples }
+GtTreePagerWithScripterExamples >> pagerWithOnePane_spawnBWithReveal [
+	<gtExample>
+	| anExamples aScripter aPager aPaneA aPaneB aPaneAElement aPaneBElement aPanesElement originalTime aPosition bPosition bWidth revealProgress aClipLayer recordedPictures |
+	anExamples := GtTreePagerExamples new.
+	aPager := anExamples basicPagerModel.
+	aPaneA := anExamples paneModelWithPhlowBuilderFor: $A.
+	aPager paneModel: aPaneA.
+	aScripter := BlScripter new
+			model: aPager;
+			element: aPager asElement.
+	aScripter treePager
+		paneElementForPaneModel: aPaneA do: [ :each | aPaneAElement := each ];
+		play.
+
+	aPanesElement := aPaneAElement parent.
+	aPosition := aPaneAElement position.
+	originalTime := aScripter time.
+	[ aScripter space time: BlTime simulated.
+	aScripter do
+		label: 'Spawn B from pane A';
+		block: [ aPaneAElement phlow spawnObject: $B ];
+		playNoPulse.
+	aScripter pulse.
+	aPaneB := aPaneA followingPanes first.
+	aPaneBElement := ((aPanesElement query // GtTreePagerPaneElement)
+			@ [ :each | each paneModel == aPaneB ]) anyOne.
+	bPosition := aPaneBElement position.
+	bWidth := aPaneBElement width.
+	self assert: bWidth > 0.
+	self assert: aPaneBElement spawnRevealProgress isZero.
+	self assert: aPaneAElement position equals: aPosition.
+
+	BlCompositionPainter repaintSpace: aScripter space.
+	aScripter space clearDirtyAreas.
+	aClipLayer := aPaneBElement compositionLayer layers asArray first.
+	self assert: aClipLayer class equals: BlCompositionLeftoverStateLayer.
+	recordedPictures := OrderedCollection new.
+	aClipLayer pictureLayersDo: [ :each | recordedPictures add: each picture ].
+	self assert: recordedPictures notEmpty.
+
+	aScripter pulse.
+	aScripter time wait: 40 milliSeconds.
+	aScripter pulse.
+	self assert: (aScripter space elementsNeedingPaint includes: aPaneBElement) not.
+	BlCompositionPainter repaintSpace: aScripter space.
+	self assert: aPaneBElement compositionLayer layers asArray first == aClipLayer.
+	aClipLayer
+		pictureLayersDo: [ :each | self assert: recordedPictures removeFirst == each picture ].
+	self assert: recordedPictures isEmpty.
+
+	revealProgress := aPaneBElement spawnRevealProgress.
+	self assert: (revealProgress > 0 and: [ revealProgress < 1 ]).
+	self
+		assert: (aPaneBElement spawnRevealClip right
+				closeTo: bWidth * revealProgress
+				precision: 0.01).
+	self assert: aPaneBElement width equals: bWidth.
+	self assert: aPaneBElement position equals: bPosition.
+	self assert: aPaneAElement position equals: aPosition.
+
+	aScripter time wait: 1 second.
+	aScripter pulse.
+	self assert: aPaneBElement spawnRevealProgress equals: 1.0.
+	self assert: aPaneBElement spawnRevealClip isNil.
+	self assert: aClipLayer state isEmpty.
+	self assert: aPaneBElement width equals: bWidth.
+	self assert: aPaneBElement position equals: bPosition.
+	self assert: aPaneAElement position equals: aPosition.
+	self assert: aPanesElement computeHorizontalScrollOffset isZero ]
+		ensure: [ aPaneBElement ifNotNil: [ aPaneBElement stopSpawnReveal ].
+			aPanesElement layout stopAnimation.
+			aScripter space time: originalTime ].
+
+	aScripter treePager
+		assertVisiblePaneModels: {aPaneA.
+				aPaneB};
+		play.
+	aScripter userData at: #paneBRevealProgress put: revealProgress.
 	^ aScripter
 ]
 
@@ -792,6 +1001,454 @@ GtTreePagerWithScripterExamples >> pagerWithSevenPanesInFiveColumns [
 		assertEdgeElementsPositions;
 		play.
 
+	^ aScripter
+]
+
+{ #category : #examples }
+GtTreePagerWithScripterExamples >> pagerWithThreeSpawnedPanes_removeBWithSingleWipe [
+	<gtExample>
+	| aPager aScripter aPaneA aPaneB aPaneC aPaneBElement aPaneCElement aPanesElement bPosition cPosition bWidth cWidth closingPanes closingB closingC originalTime |
+	aPager := GtTreePagerExamples new pagerWithThreeSpawnedPanes.
+	aPaneA := aPager paneModels first.
+	aPaneB := aPaneA followingPanes first.
+	aPaneC := aPaneB followingPanes first.
+	aScripter := BlScripter new
+			model: aPager;
+			element: aPager asElement.
+	aScripter treePager
+		assertVisiblePaneModels: {aPaneA.
+				aPaneB.
+				aPaneC};
+		paneElementForPaneModel: aPaneB do: [ :each | aPaneBElement := each ];
+		paneElementForPaneModel: aPaneC do: [ :each | aPaneCElement := each ];
+		play.
+
+	aPanesElement := aPaneBElement parent.
+	bPosition := aPaneBElement position.
+	cPosition := aPaneCElement position.
+	bWidth := aPaneBElement width.
+	cWidth := aPaneCElement width.
+	originalTime := aScripter time.
+	[ aScripter space time: BlTime simulated.
+	BlCompositionPainter repaintSpace: aScripter space.
+	aScripter space clearDirtyAreas.
+	aPaneB aboutToRemoveFromPreviousPane.
+	aScripter
+		pulse;
+		pulse.
+
+	closingPanes := (aPanesElement query // GtTreePagerClosingPaneElement) result
+			asArray sorted: [ :left :right | left position x < right position x ].
+	self assert: closingPanes size equals: 2.
+	closingB := closingPanes first.
+	closingC := closingPanes second.
+	self assert: aPaneBElement hasParent not.
+	self assert: aPaneCElement hasParent not.
+	self assert: closingB position equals: bPosition.
+	self assert: closingC position equals: cPosition.
+	self assert: closingB closingClip width equals: bWidth.
+	self assert: closingC closingClip width equals: cWidth.
+	self assert: aPanesElement layout activeScrollCorrection isNil.
+
+	aScripter time wait: 25 milliSeconds.
+	aScripter pulse.
+	self assert: closingB closingClip width equals: bWidth.
+	self assert: (closingC closingClip width between: 1 and: cWidth - 1).
+
+	aScripter time wait: 55 milliSeconds.
+	aScripter pulse.
+	self assert: closingB hasParent.
+	self assert: closingC hasParent.
+	self assert: closingC closingClip width isZero.
+	self assert: (closingB closingClip width between: 1 and: bWidth - 1).
+
+	aScripter time wait: 1 second.
+	aScripter pulse.
+	self assert: closingB hasParent not.
+	self assert: closingC hasParent not ]
+		ensure: [ closingB ifNotNil: [ closingB removeFromParent ].
+			closingC ifNotNil: [ closingC removeFromParent ].
+			aPanesElement layout stopAnimation.
+			aScripter space time: originalTime ].
+
+	aScripter treePager
+		assertNumberOfPaneElements: 1;
+		assertVisiblePaneModels: {aPaneA};
+		assertPaneModel: aPaneA position: GtTreePagerConstants cellSpacing;
+		play.
+	^ aScripter
+]
+
+{ #category : #examples }
+GtTreePagerWithScripterExamples >> pagerWithThreeSpawnedPanes_removeC [
+	<gtExample>
+	| aPager aScripter aPaneA aPaneB aPaneC aPaneElement aPanesElement positions aPositionHandler |
+	aPager := GtTreePagerExamples new pagerWithThreeSpawnedPanes.
+	aPager settings numberOfVisibleColumns: 2.
+	aPaneA := aPager paneModels first.
+	aPaneB := aPaneA followingPanes first.
+	aPaneC := aPaneB followingPanes first.
+	aScripter := BlScripter new
+			model: aPager;
+			element: aPager asElement.
+	positions := OrderedCollection new.
+	aPositionHandler := BlEventHandler
+			on: BlElementPositionChangedEvent
+			do: [ :anEvent | positions add: anEvent currentTarget position x ].
+
+	aScripter treePager
+		assertNumberOfPaneElements: 3;
+		previewScrollToPane: aPaneB;
+		assertNumberOfVisiblePanes: 2;
+		assertPaneModel: aPaneB position: GtTreePagerConstants cellSpacing;
+		paneElementForPaneModel: aPaneB
+			do: [ :anElement | 
+				aPaneElement := anElement.
+				positions add: anElement position x.
+				anElement addEventHandler: aPositionHandler ];
+		play.
+
+	aPanesElement := (aScripter element query // GtTreePagerFlowPanesElement)
+			anyOne.
+	[ aScripter treePager
+		hoverPaneModel: aPaneC;
+		openDropdownPaneModel: aPaneC;
+		clickDropdownRemoveMenuItem;
+		assertNumberOfPaneElements: 2;
+		play.
+	aScripter wait
+		forCondition: [ aPanesElement layout activeScrollCorrection isNil
+					and: [ aPanesElement isLayoutRequested not ] ]
+			pulseDuring: 3 seconds;
+		play.
+	aScripter treePager
+		assertNumberOfVisiblePanes: 2;
+		assertPaneModel: aPaneA position: GtTreePagerConstants cellSpacing;
+		assertPreviewScrollbarThumbAlignment: 0 weight: 1;
+		play ] ensure: [ aPaneElement removeEventHandler: aPositionHandler ].
+
+	self
+		assert: (positions
+				anySatisfy: [ :each | each > positions first and: [ each < positions last ] ])
+		description: 'Pane B should move through an intermediate horizontal position'.
+	aScripter userData at: #paneBHorizontalPositions put: positions asArray.
+	^ aScripter
+]
+
+{ #category : #examples }
+GtTreePagerWithScripterExamples >> pagerWithThreeSpawnedPanes_removeCMidAnimation [
+	"Close C and pause the simulated clock while its wipe is still visible."
+
+	<gtExample>
+	| aPager aScripter aPaneB aPaneC aPaneBElement aPaneCElement aPanesElement aClosingElement aClosingPosition firstWidth bPosition originalTime |
+	aPager := GtTreePagerExamples new pagerWithThreeSpawnedPanes.
+	aPager settings numberOfVisibleColumns: 3.
+	aPaneB := aPager paneModels first followingPanes first.
+	aPaneC := aPaneB followingPanes first.
+	aScripter := BlScripter new
+			model: aPager;
+			element: aPager asElement.
+	aScripter treePager
+		paneElementForPaneModel: aPaneB do: [ :each | aPaneBElement := each ];
+		paneElementForPaneModel: aPaneC do: [ :each | aPaneCElement := each ];
+		play.
+
+	aPanesElement := aPaneCElement parent.
+	aClosingPosition := aPaneCElement position.
+	bPosition := aPaneBElement position.
+	originalTime := aScripter time.
+	[ aScripter space time: BlTime simulated.
+	BlCompositionPainter repaintSpace: aScripter space.
+	aScripter space clearDirtyAreas.
+	aPaneC aboutToRemoveFromPreviousPane.
+	aScripter
+		pulse;
+		pulse.
+	aClosingElement := (aPanesElement query // GtTreePagerClosingPaneElement)
+			anyOne.
+	self assert: aPaneCElement hasParent not.
+	self assert: aPanesElement layout activeScrollCorrection isNil.
+	firstWidth := aClosingElement closingClip width.
+	self assert: firstWidth equals: aPaneCElement width.
+	self assert: aClosingElement position equals: aClosingPosition.
+	self assert: aPaneBElement position equals: bPosition.
+
+	aScripter time wait: 40 milliSeconds.
+	aScripter pulse.
+	self assert: (aClosingElement closingClip width between: 1 and: firstWidth - 1).
+	self assert: aClosingElement position equals: aClosingPosition.
+	self assert: aPaneBElement position equals: bPosition ]
+		ifCurtailed: [ aPanesElement stopPaneRemovalTransition.
+			aPanesElement layout stopAnimation.
+			aScripter space time: originalTime ].
+	^ aScripter
+]
+
+{ #category : #examples }
+GtTreePagerWithScripterExamples >> pagerWithThreeSpawnedPanes_removeCWithAnimation [
+	<gtExample>
+	| aScripter aPanesElement aClosingElement |
+	aScripter := self pagerWithThreeSpawnedPanes_removeCMidAnimation.
+	aPanesElement := (aScripter element query // GtTreePagerFlowPanesElement)
+			anyOne.
+	aClosingElement := (aPanesElement query // GtTreePagerClosingPaneElement)
+			anyOne.
+	[ aScripter time wait: 1 second.
+	aScripter pulse.
+	self assert: aClosingElement hasParent not ]
+		ensure: [ aPanesElement stopPaneRemovalTransition.
+			aPanesElement layout stopAnimation.
+			aScripter space time: BlTime real ].
+	^ aScripter
+]
+
+{ #category : #examples }
+GtTreePagerWithScripterExamples >> pagerWithTwoBranches [
+	<gtExample>
+	| anExamples aPager aScripter aPaneA aPaneB1 aPaneC1 aPaneB2 aPaneC2 |
+	anExamples := GtTreePagerExamples new.
+	aPager := anExamples basicPagerModel.
+	aPager settings numberOfVisibleColumns: 3.
+	aPaneA := anExamples paneModelWithPhlowBuilderFor: #A.
+	aPaneB1 := anExamples paneModelWithPhlowBuilderFor: #B1.
+	aPaneC1 := anExamples paneModelWithPhlowBuilderFor: #C1.
+	aPaneB2 := anExamples paneModelWithPhlowBuilderFor: #B2.
+	aPaneC2 := anExamples paneModelWithPhlowBuilderFor: #C2.
+	aPaneA
+		spawnSiblingPane: aPaneB1;
+		spawnSiblingPane: aPaneB2.
+	aPaneB1 spawnPane: aPaneC1.
+	aPaneB2 spawnPane: aPaneC2.
+	aPager paneModel: aPaneA.
+	aScripter := BlScripter new
+			model: aPager;
+			element: aPager asElement.
+	aScripter treePager
+		assertNumberOfVisiblePanes: 5;
+		play.
+	^ aScripter
+]
+
+{ #category : #examples }
+GtTreePagerWithScripterExamples >> pagerWithTwoBranches_removeB1MidAnimation [
+	"Close B1 and pause while B2 and C2 are expanding into the freed row."
+
+	<gtExample>
+	| aScripter aPaneA aPaneB1 aPaneC1 aPaneB2 aPaneC2 aPaneAElement aPaneB1Element aPaneC1Element aPaneB2Element aPaneC2Element aPanesElement aBounds survivors previousBounds finalBounds originalTime |
+	aScripter := self pagerWithTwoBranches.
+	aPaneA := aScripter model paneModels first.
+	aPaneB1 := aPaneA followingPanes first.
+	aPaneB2 := aPaneA followingPanes second.
+	aPaneC1 := aPaneB1 followingPanes first.
+	aPaneC2 := aPaneB2 followingPanes first.
+	aScripter treePager
+		paneElementForPaneModel: aPaneA do: [ :each | aPaneAElement := each ];
+		paneElementForPaneModel: aPaneB1 do: [ :each | aPaneB1Element := each ];
+		paneElementForPaneModel: aPaneC1 do: [ :each | aPaneC1Element := each ];
+		paneElementForPaneModel: aPaneB2 do: [ :each | aPaneB2Element := each ];
+		paneElementForPaneModel: aPaneC2 do: [ :each | aPaneC2Element := each ];
+		play.
+
+	aPanesElement := aPaneAElement parent.
+	aBounds := aPaneAElement bounds inParent asRectangle.
+	survivors := {aPaneB2Element.
+			aPaneC2Element}.
+	previousBounds := survivors
+			collect: [ :each | each bounds inParent asRectangle ].
+	finalBounds := {aPaneB1Element position
+				corner: previousBounds first bottomRight.
+			aPaneC1Element position corner: previousBounds second bottomRight}.
+	originalTime := aScripter time.
+	[ aScripter space time: BlTime simulated.
+	aPaneB1 aboutToRemoveFromPreviousPane.
+	aScripter
+		pulse;
+		pulse.
+	self assert: aPaneB1Element hasParent not.
+	self assert: aPaneC1Element hasParent not.
+	self assert: aPanesElement layout activeScrollCorrection isNil.
+	self
+		assert: (aPanesElement query // GtTreePagerClosingPaneElement) result isEmpty.
+	self assert: aPaneAElement expansionBounds isNil.
+	self assert: aPaneAElement bounds inParent asRectangle equals: aBounds.
+	survivors
+		withIndexDo: [ :each :index | 
+			self assert: each bounds inParent asRectangle equals: (finalBounds at: index).
+			self assert: each expansionBounds notNil.
+			self
+				assert: ((each expansionBounds translateBy: each position)
+						closeTo: (previousBounds at: index)
+						precision: 0.01) ].
+
+	aScripter time wait: 80 milliSeconds.
+	aScripter pulse.
+	self
+		assert: (aPanesElement query // GtTreePagerClosingPaneElement) result isEmpty.
+	survivors
+		withIndexDo: [ :each :index | 
+			| aPrevious aFinal aVisible |
+			aPrevious := previousBounds at: index.
+			aFinal := finalBounds at: index.
+			self assert: each bounds inParent asRectangle equals: aFinal.
+			self assert: each expansionBounds notNil.
+			aVisible := each expansionBounds translateBy: each position.
+			self
+				assert: (aVisible top > aFinal top and: [ aVisible top < aPrevious top ]).
+			self
+				assert: (aVisible height > aPrevious height and: [ aVisible height < aFinal height ]).
+			self assert: (aVisible bottom closeTo: aPrevious bottom precision: 0.01) ].
+
+	self assert: aPaneAElement bounds inParent asRectangle equals: aBounds ]
+		ifCurtailed: [ aPanesElement stopPaneRemovalTransition.
+			aPanesElement layout stopAnimation.
+			aScripter space time: originalTime ].
+	^ aScripter
+]
+
+{ #category : #examples }
+GtTreePagerWithScripterExamples >> pagerWithTwoBranches_removeB1WithoutWipe [
+	<gtExample>
+	| aScripter aPaneA aPaneB2 aPaneC2 aPanesElement paneElements finalBounds |
+	aScripter := self pagerWithTwoBranches_removeB1MidAnimation.
+	aPaneA := aScripter model paneModels first.
+	aPaneB2 := aScripter model
+			detectPaneModel: [ :each | each phlowTool object = #B2 ].
+	aPaneC2 := aPaneB2 followingPanes first.
+	aPanesElement := (aScripter element query // GtTreePagerFlowPanesElement)
+			anyOne.
+	paneElements := OrderedCollection new.
+	aPanesElement childrenNodesDo: [ :each | paneElements add: each ].
+	finalBounds := paneElements
+			collect: [ :each | each bounds inParent asRectangle ].
+	[ aScripter time wait: 1 second.
+	aScripter pulse.
+	self
+		assert: (aPanesElement query // GtTreePagerClosingPaneElement) result isEmpty.
+	paneElements
+		with: finalBounds
+		do: [ :each :aRectangle | 
+			self assert: each expansionBounds isNil.
+			self assert: each bounds inParent asRectangle equals: aRectangle ] ]
+		ensure: [ aPanesElement stopPaneRemovalTransition.
+			aPanesElement layout stopAnimation.
+			aScripter space time: BlTime real ].
+
+	aScripter treePager
+		assertNumberOfPaneElements: 3;
+		assertVisiblePaneModels: {aPaneA.
+				aPaneB2.
+				aPaneC2};
+		play.
+	^ aScripter
+]
+
+{ #category : #examples }
+GtTreePagerWithScripterExamples >> pagerWithTwoPanes_replaceBImmediately [
+	<gtExample>
+	| anExamples aPager aScripter aPaneA aPaneB aPaneC aPaneAElement aPaneBElement aPaneCElement aPanesElement aPosition bPosition originalTime |
+	anExamples := GtTreePagerExamples new.
+	aPager := anExamples basicPagerModel.
+	aPaneA := anExamples paneModelWithPhlowBuilderFor: $A.
+	aPaneB := anExamples paneModelWithPhlowBuilderFor: $B.
+	aPager paneModel: aPaneA.
+	aPaneA spawnPane: aPaneB.
+	aScripter := BlScripter new
+			model: aPager;
+			element: aPager asElement.
+	aScripter treePager
+		paneElementForPaneModel: aPaneA do: [ :each | aPaneAElement := each ];
+		paneElementForPaneModel: aPaneB do: [ :each | aPaneBElement := each ];
+		play.
+
+	aPanesElement := aPaneAElement parent.
+	aPosition := aPaneAElement position.
+	bPosition := aPaneBElement position.
+	originalTime := aScripter time.
+	[ aScripter space time: BlTime simulated.
+	aScripter do
+		label: 'Replace pane B with C';
+		block: [ aPaneAElement phlow spawnObject: $C ];
+		playNoPulse.
+	aScripter pulse.
+	aPaneC := aPaneA followingPanes first.
+	aPaneCElement := ((aPanesElement query // GtTreePagerPaneElement)
+			@ [ :each | each paneModel == aPaneC ]) anyOne.
+	self assert: aPaneBElement hasParent not.
+	self assert: aPaneCElement spawnRevealClip isNil.
+	self assert: aPaneCElement position equals: bPosition.
+	self assert: aPaneAElement position equals: aPosition.
+	self assert: (aPanesElement query // GtTreePagerClosingPaneElement) all isEmpty.
+	self assert: aPanesElement layout activeScrollCorrection isNil ]
+		ensure: [ aPaneCElement ifNotNil: [ aPaneCElement stopSpawnReveal ].
+			aPanesElement layout stopAnimation.
+			aScripter space time: originalTime ].
+
+	aScripter treePager
+		assertVisiblePaneModels: {aPaneA.
+				aPaneC};
+		play.
+	^ aScripter
+]
+
+{ #category : #examples }
+GtTreePagerWithScripterExamples >> pagerWithTwoPanes_spawnCWithScroll [
+	<gtExample>
+	| anExamples aPager aScripter aPaneA aPaneB aPaneC aPaneBElement aPaneCElement aPanesElement originalTime startX intermediateX |
+	anExamples := GtTreePagerExamples new.
+	aPager := anExamples basicPagerModel.
+	aPager settings numberOfVisibleColumns: 2.
+	aPaneA := anExamples paneModelWithPhlowBuilderFor: $A.
+	aPaneB := anExamples paneModelWithPhlowBuilderFor: $B.
+	aPager paneModel: aPaneA.
+	aPaneA spawnPane: aPaneB.
+	aScripter := BlScripter new
+			model: aPager;
+			element: aPager asElement.
+	aScripter treePager
+		assertVisiblePaneModels: {aPaneA.
+				aPaneB};
+		paneElementForPaneModel: aPaneB do: [ :each | aPaneBElement := each ];
+		play.
+
+	aPanesElement := aPaneBElement parent.
+	startX := aPaneBElement position x.
+	originalTime := aScripter time.
+	[ aScripter space time: BlTime simulated.
+	aScripter do
+		label: 'Spawn C from pane B';
+		block: [ aPaneBElement phlow spawnObject: $C ];
+		playNoPulse.
+	aScripter pulse.
+	aPaneC := aPaneB followingPanes first.
+	aPaneCElement := ((aPanesElement query // GtTreePagerPaneElement)
+			@ [ :each | each paneModel == aPaneC ]) anyOne.
+	self assert: aPaneC previousLink replacedLink isNil.
+	self assert: aPaneCElement width > 0.
+	self assert: aPaneCElement spawnRevealClip isNil.
+	self assert: aPanesElement layout activeScrollCorrection hasAppliedFrame.
+	self assert: (aPaneBElement position x closeTo: startX precision: 0.01).
+
+	aScripter pulse.
+	aScripter time wait: 80 milliSeconds.
+	aScripter pulse.
+	intermediateX := aPaneBElement position x.
+	self assert: intermediateX < startX.
+	self assert: aPaneCElement spawnRevealClip isNil.
+
+	aScripter time wait: 1 second.
+	aScripter pulse.
+	self assert: aPaneBElement position x < intermediateX.
+	self assert: aPaneCElement spawnRevealClip isNil ]
+		ensure: [ aPaneCElement ifNotNil: [ aPaneCElement stopSpawnReveal ].
+			aPanesElement layout stopAnimation.
+			aScripter space time: originalTime ].
+
+	aScripter treePager
+		assertNumberOfPaneElements: 3;
+		assertVisiblePaneModels: {aPaneB.
+				aPaneC};
+		assertPaneModel: aPaneB position: GtTreePagerConstants cellSpacing;
+		play.
 	^ aScripter
 ]
 
