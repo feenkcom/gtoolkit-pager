@@ -172,6 +172,101 @@ GtTreePagerExamples >> pagerWithAllLinkStates [
 	^ aPager
 ]
 
+{ #category : #'as yet unclassified' }
+GtTreePagerExamples >> pagerWithBranchCollapseAndScrollTrace [
+	"Collapse the upper branch from B1, then navigate one column to the right."
+
+	<gtExample>
+	| aPager aPaneA aPaneB1 aPaneC1 aPaneB2 aPaneC2 aPaneD2 aSpace aPagerElement aFlow aLayout aBuilder aTrace visiblePaneModels b1Hidden startOffset middleOffset endOffset finalVisiblePanes |
+	aPager := self basicPagerModel.
+	aPager settings numberOfVisibleColumns: 3.
+	aPaneA := (self paneModelWithPhlowBuilderFor: #A) title: 'A'.
+	aPaneB1 := (self paneModelWithPhlowBuilderFor: #B1) title: 'B1'.
+	aPaneC1 := (self paneModelWithPhlowBuilderFor: #C1) title: 'C1'.
+	aPaneB2 := (self paneModelWithPhlowBuilderFor: #B2) title: 'B2'.
+	aPaneC2 := (self paneModelWithPhlowBuilderFor: #C2) title: 'C2'.
+	aPaneD2 := (self paneModelWithPhlowBuilderFor: #D2) title: 'D2'.
+	aPaneA
+		spawnSiblingPane: aPaneB1;
+		spawnSiblingPane: aPaneB2.
+	aPaneB1 spawnPane: aPaneC1.
+	aPaneB2 spawnPane: aPaneC2.
+	aPaneC2 spawnPane: aPaneD2.
+	aPager paneModel: aPaneA.
+	aSpace := BlSpace new
+			host: BlMockedHost new;
+			extent: 800 @ 600;
+			time: BlTime simulated;
+			yourself.
+	aPagerElement := aPager asElement.
+	aSpace addChild: aPagerElement.
+	aSpace
+		pulse;
+		pulse.
+	aFlow := (aPagerElement query // GtTreePagerFlowPanesElement) anyOne.
+	aLayout := aFlow layout.
+	visiblePaneModels := [ | somePanes |
+		somePanes := OrderedCollection new.
+		aFlow
+			childrenNodesDo: [ :each | 
+				(aFlow boundsInLocal containsRect: each bounds inParent asRectangle)
+					ifTrue: [ somePanes add: each paneModel ] ].
+		somePanes ].
+
+	aBuilder := GtSequenceDiagramTraceBuilder new
+			methods: {GtTreePagerPaneModel >> #collapse.
+					GtTreePagerLinkModel >> #state:reason:.
+					GtTreePagerFlowPanesElement >> #onGtTreePagerLinkModelStateChanged:.
+					BlSpace >> #pulse.
+					GtTreePagerFlowPanesElement
+						>> #updatePaneAndEdgesDueToLinkModel:oldState:newState:reason:.
+					GtTreePagerFlowPanesElement >> #onLayoutDone.
+					GtTreePagerFlowPanesElement >> #navigatePhlowBy:.
+					GtTreePagerElement >> #onGtTreePagerScrollToColumnWish:.
+					BlHorizontalTreeFlowLayout >> #smoothScrollToColumn:in:.
+					BlHorizontalTreeFlowLayout >> #horizontalOffset:.
+					BlHorizontalTreeFlowLayout >> #basicScrollToColumn:in:};
+			captureArguments: true;
+			captureResults: false;
+			yourself.
+
+	aTrace := [ self assert: (visiblePaneModels value includes: aPaneB1).
+		self assert: (visiblePaneModels value includes: aPaneD2) not.
+		aBuilder
+			recordDuring: [ aPaneB1 collapse.
+				aSpace pulse.
+				b1Hidden := aFlow
+						childNodeForPaneModel: aPaneB1
+						ifFound: [ :each | false ]
+						ifNone: [ true ].
+				startOffset := aFlow computeHorizontalScrollOffset.
+
+				aFlow navigatePhlowBy: 1.
+				aSpace pulse.
+				aSpace time wait: 80 milliSeconds.
+				aSpace pulse.
+				middleOffset := aFlow computeHorizontalScrollOffset.
+				aSpace time wait: 1 second.
+				aSpace pulse.
+				endOffset := aFlow computeHorizontalScrollOffset.
+				finalVisiblePanes := visiblePaneModels value.
+				finalVisiblePanes collect: #title ] ]
+			ensure: [ aLayout stopAnimation.
+				aPagerElement removeFromParent ].
+
+	self assert: aTrace completed.
+	self assert: aPaneB1 isCollapsed.
+	self assert: b1Hidden.
+	self assert: (startOffset < middleOffset and: [ middleOffset < endOffset ]).
+	self assert: aLayout firstVisibleColumn equals: 2.
+	self assert: (finalVisiblePanes includes: aPaneD2).
+	self
+		assert: (aTrace roots collect: [ :each | each method selector ])
+		equals: #(collapse pulse navigatePhlowBy: pulse pulse pulse).
+
+	^ aTrace
+]
+
 { #category : #'examples - pager' }
 GtTreePagerExamples >> pagerWithCWithFollowingEFHPanes [
 	<gtExample>
@@ -398,6 +493,18 @@ GtTreePagerExamples >> pagerWithEActiveLink [
 	self assert: aLinkEAnnouncements size equals: 1.
 	self assert: aLinkFAnnouncements size equals: 1.
 
+	^ aPager
+]
+
+{ #category : #examples }
+GtTreePagerExamples >> pagerWithFivePanesInThreeColumns [
+	<gtExample>
+	| aPager aPaneD |
+	aPager := self pagerWithFourPanesInFourColumns.
+	aPager settings numberOfVisibleColumns: 3.
+	aPaneD := aPager
+			detectPaneModel: [ :each | each title = (self paneTitleFor: $D) ].
+	aPaneD spawnPane: (self paneModelWithPhlowBuilderFor: $E).
 	^ aPager
 ]
 

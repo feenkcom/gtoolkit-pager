@@ -471,6 +471,26 @@ GtTreePagerStep >> assertTopRightToolbarIsVisibleInPaneModel: aPaneModel [
 		// #'tree-pager--top-right-toolbar'
 ]
 
+{ #category : #asserting }
+GtTreePagerStep >> assertVisiblePaneModels: aCollection [
+	^ self assert
+		label: ('Assert visible panes are {1}' format: {aCollection collect: #title});
+		value: [ :aPanesElement | 
+				| aViewport visiblePanes |
+				aViewport := aPanesElement bounds inSpace bounds asRectangle.
+				visiblePanes := OrderedCollection new.
+				aPanesElement
+					childrenNodesDo: [ :each | 
+						(aViewport containsRect: each bounds inSpace bounds asRectangle)
+							ifTrue: [ visiblePanes add: each ] ].
+				((visiblePanes sorted: [ :left :right | left position x < right position x ])
+					collect: #paneModel) asArray ]
+			equals: [ aCollection asArray ];
+		// GtTreePagerFlowPanesElement;
+		referenceSender;
+		onParentStepTarget: self
+]
+
 { #category : #'steps - interactions' }
 GtTreePagerStep >> clickCollapsedLinkModel: aLinkModel [
 	^ self click

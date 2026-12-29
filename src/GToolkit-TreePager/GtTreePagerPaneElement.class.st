@@ -8,10 +8,36 @@ Class {
 		'contentContainer',
 		'dropdownElement',
 		'keysEventHandler',
-		'topRightToolbar'
+		'topRightToolbar',
+		'spawnRevealAnimation',
+		'expansionBounds',
+		'paneTransitionLayer'
 	],
 	#category : #'GToolkit-TreePager-UI'
 }
+
+{ #category : #animation }
+GtTreePagerPaneElement >> animateSpawnReveal [
+	| aParent anAnimation |
+	spawnRevealAnimation ifNotNil: [ ^ self ].
+	aParent := self parent ifNil: [ ^ self ].
+
+	anAnimation := BlNumberTransition new
+			from: 0;
+			to: 1;
+			duration: 300 milliSeconds;
+			easing: BlQuinticInterpolator default;
+			yourself.
+	anAnimation
+		onStepDo: [ :each | 
+			(spawnRevealAnimation == anAnimation and: [ self parent == aParent ])
+				ifTrue: [ self spawnRevealClip
+						ifNotNil: [ :aClip | self updatePaneTransitionClip: aClip ] ] ];
+		onFinishedDo: [ spawnRevealAnimation == anAnimation ifTrue: [ self finishSpawnReveal ] ].
+	spawnRevealAnimation := anAnimation.
+	self invalidate.
+	self addAnimation: anAnimation
+]
 
 { #category : #accessing }
 GtTreePagerPaneElement >> contentElement [
@@ -26,6 +52,41 @@ GtTreePagerPaneElement >> contentElementDo: aBlock [
 { #category : #initialization }
 GtTreePagerPaneElement >> defaultLayout [
 	^ BlLinearLayout horizontal
+]
+
+{ #category : #drawing }
+GtTreePagerPaneElement >> drawMeWithEffectsOnCanvas: aCanvas [
+	| aClip |
+	aClip := self paneTransitionClip
+			ifNil: [ ^ super drawMeWithEffectsOnCanvas: aCanvas ].
+	aClip hasPositiveExtent ifFalse: [ ^ self ].
+
+	aCanvas transform
+		by: [ :aTransform | aTransform translateBy: self paneTransitionOffset ]
+		during: [ aCanvas clip by: aClip during: [ super drawMeWithEffectsOnCanvas: aCanvas ] ]
+]
+
+{ #category : #accessing }
+GtTreePagerPaneElement >> expansionBounds [
+	"Visible expansion rectangle relative to the pane's final layout position."
+
+	^ expansionBounds
+]
+
+{ #category : #'private - animation' }
+GtTreePagerPaneElement >> expansionBounds: aRectangle [
+	expansionBounds = aRectangle ifTrue: [ ^ self ].
+	expansionBounds := aRectangle.
+	self updatePaneTransitionClip: self paneTransitionClip.
+	(aRectangle isNil and: [ spawnRevealAnimation isNil ])
+		ifTrue: [ paneTransitionLayer := nil ]
+]
+
+{ #category : #'private - animation' }
+GtTreePagerPaneElement >> finishSpawnReveal [
+	spawnRevealAnimation := nil.
+	self updatePaneTransitionClip: self paneTransitionClip.
+	expansionBounds ifNil: [ paneTransitionLayer := nil ]
 ]
 
 { #category : #'focus requesting' }
@@ -75,14 +136,17 @@ GtTreePagerPaneElement >> incomingLinkElements [
 { #category : #initialization }
 GtTreePagerPaneElement >> initialize [
 	super initialize.
+	self beInSeparateCompositionLayer.
 	self matchParent.
 	self clipChildren: false.
 	self
 		padding: (BlInsets
-				top: GtTreePagerConstants cornerButtonSize y - GtTreePagerConstants verticalCellSpacing
+				top: GtTreePagerConstants cornerButtonSize y
+						- GtTreePagerConstants verticalCellSpacing
 				right: 0
 				bottom: 0
-				left: GtTreePagerConstants cornerButtonSize x // 2 - GtTreePagerConstants horizontalCellSpacing).
+				left: GtTreePagerConstants cornerButtonSize x // 2
+						- GtTreePagerConstants horizontalCellSpacing).
 
 	self initializeContentElement.
 	self initializeContentContainerElement.
@@ -477,6 +541,74 @@ GtTreePagerPaneElement >> outgoingLinkElements [
 	^ followingsElement outgoingLinkElements
 ]
 
+{ #category : #drawing }
+GtTreePagerPaneElement >> paintMeAndChildrenOn: aCompositorPainter offset: anOffset [
+	| aClip |
+	aClip := self paneTransitionClip
+			ifNil: [ ^ super paintMeAndChildrenOn: aCompositorPainter offset: anOffset ].
+
+	self wantsSeparateCompositingLayer
+		ifFalse: [ paneTransitionLayer := nil.
+			^ self
+				paintPaneTransitionOn: aCompositorPainter
+				offset: anOffset
+				clip: aClip ].
+
+	paneTransitionLayer := BlCompositionLeftoverStateLayer new
+			state: (self paneTransitionStateFor: aClip);
+			yourself.
+	aCompositorPainter
+		pushLayer: paneTransitionLayer
+		offset: anOffset
+		bounds: self invalidationBounds
+		compositing: self compositingMode
+		thenPaint: [ :aClippedPainter :aClippedOffset | super paintMeAndChildrenOn: aClippedPainter offset: aClippedOffset ]
+]
+
+{ #category : #drawing }
+GtTreePagerPaneElement >> paintPaneTransitionOn: aCompositorPainter offset: anOffset clip: aClip [
+	| aPaintBlock aTransitionOffset |
+	aClip hasPositiveExtent ifFalse: [ ^ self ].
+	aPaintBlock := [ :aPainter :aPaintOffset | 
+		aPainter
+			applyClip: aClip
+			offset: aPaintOffset
+			thenPaint: [ :aClippedPainter :aClippedOffset | super paintMeAndChildrenOn: aClippedPainter offset: aClippedOffset ] ].
+	aTransitionOffset := self paneTransitionOffset.
+	aTransitionOffset isZero
+		ifTrue: [ aPaintBlock value: aCompositorPainter value: anOffset ]
+		ifFalse: [ aCompositorPainter
+				applyTransform: (BlMatrix2D translation: aTransitionOffset)
+				offset: anOffset
+				thenPaint: aPaintBlock ]
+]
+
+{ #category : #'private - animation' }
+GtTreePagerPaneElement >> paneTransitionClip [
+	| aBounds |
+	expansionBounds ifNil: [ ^ self spawnRevealClip ].
+	aBounds := self invalidationBounds.
+	^ aBounds left @ aBounds top corner: aBounds right @ expansionBounds height
+]
+
+{ #category : #'private - animation' }
+GtTreePagerPaneElement >> paneTransitionOffset [
+	^ expansionBounds
+		ifNil: [ 0 @ 0 ]
+		ifNotNil: [ :aRectangle | aRectangle origin ]
+]
+
+{ #category : #'private - animation' }
+GtTreePagerPaneElement >> paneTransitionStateFor: aClip [
+	| aState anOffset |
+	aState := BlCompositionPainterState new.
+	anOffset := self paneTransitionOffset.
+	anOffset isZero
+		ifFalse: [ aState pushTransform: (BlMatrix2D translation: anOffset) offset: 0 @ 0 ].
+	aClip ifNotNil: [ aState pushClip: aClip offset: 0 @ 0 ].
+	^ aState
+]
+
 { #category : #accessing }
 GtTreePagerPaneElement >> realToolElementDo: aBlock [
 	self contentElementDo: [ :aContentElement | 
@@ -504,6 +636,34 @@ GtTreePagerPaneElement >> showToolbarElements [
 GtTreePagerPaneElement >> showTopRightElement [
 	topRightToolbar
 		ifNotNil: [ :anElement | anElement visibility: BlVisibility visible ]
+]
+
+{ #category : #animation }
+GtTreePagerPaneElement >> spawnRevealClip [
+	| aProgress aWidth aBounds |
+	aProgress := self spawnRevealProgress.
+	aProgress >= 1 ifTrue: [ ^ nil ].
+	aWidth := self width * aProgress.
+	aWidth isZero ifTrue: [ ^ 0 @ 0 extent: 0 @ 0 ].
+
+	aBounds := self invalidationBounds.
+	^ aBounds left @ aBounds top corner: aWidth @ aBounds bottom
+]
+
+{ #category : #animation }
+GtTreePagerPaneElement >> spawnRevealProgress [
+	^ spawnRevealAnimation
+		ifNil: [ 1.0 ]
+		ifNotNil: [ :anAnimation | anAnimation computeDelta: anAnimation progress ]
+]
+
+{ #category : #animation }
+GtTreePagerPaneElement >> stopSpawnReveal [
+	| anAnimation |
+	anAnimation := spawnRevealAnimation ifNil: [ ^ self ].
+	self finishSpawnReveal.
+	self dequeueTask: anAnimation.
+	anAnimation stopIfRunning
 ]
 
 { #category : #'api - pane model' }
@@ -608,6 +768,18 @@ GtTreePagerPaneElement >> updateDropdownElementToRemoveIcon [
 { #category : #'private - updating' }
 GtTreePagerPaneElement >> updateElement [
 	self updateToolbarElement
+]
+
+{ #category : #'private - animation' }
+GtTreePagerPaneElement >> updatePaneTransitionClip: aClip [
+	(paneTransitionLayer notNil
+		and: [ paneTransitionLayer hasParent and: [ self wantsSeparateCompositingLayer ] ])
+		ifFalse: [ ^ self invalidate ].
+
+	paneTransitionLayer state: (self paneTransitionStateFor: aClip).
+	self isAttachedToSceneGraph
+		ifTrue: [ self space markNeedsCompositionPaint: self from: self.
+			self onRepaintRequested ]
 ]
 
 { #category : #'private - updating' }
